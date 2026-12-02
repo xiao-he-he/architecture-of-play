@@ -22,6 +22,7 @@ await page.evaluate(() => document.fonts.ready)
 await page.screenshot({ path: 'tmp/review/production-desktop.png', fullPage: true })
 await page.getByRole('link', { name: '开始阅读', exact: true }).click()
 await page.locator('.book-prose').waitFor()
+await page.evaluate(() => document.fonts.ready)
 const metrics = await page.evaluate(() => {
   const prose = document.querySelector('.book-prose')
   return {
@@ -30,11 +31,13 @@ const metrics = await page.evaluate(() => {
     lineHeight: getComputedStyle(prose).lineHeight,
     overflow: document.documentElement.scrollWidth > innerWidth,
     fontLoaded: document.fonts.check('500 24px "Noto Serif SC Variable"', '建筑视角'),
+    language: prose.lang,
+    firstParagraph: prose.querySelector('p').textContent.slice(0, 80),
   }
 })
 await page.screenshot({ path: 'tmp/review/production-reader.png' })
 await page.getByRole('button', { name: '搜索全书 Ctrl K', exact: true }).click()
-await page.getByRole('combobox').fill('Newgrange')
+await page.getByRole('combobox').fill('通道墓')
 await page.getByRole('option').first().waitFor()
 await page.getByRole('option').first().click()
 await page.locator('.book-prose mark').first().waitFor()

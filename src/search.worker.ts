@@ -23,7 +23,7 @@ self.onmessage = async (event: MessageEvent) => {
       const chapters: ChapterMeta[] = message.chapters
       const titles: SearchEntry[] = chapters.map(c => ({ chapter: c.id, id: '', text: `${c.title} · ${c.english}。${c.description}`, type: 'chapter', page: c.startPage }))
       const translations = new Map(chapters.flatMap(c => c.headings.map(h => [`${c.id}/${h.id}`, h.zh])))
-      entries = [...titles, ...index].map(e => ({ ...e, normalized: `${e.text} ${translations.get(`${e.chapter}/${e.id}`) || ''}`.toLowerCase() }))
+      entries = [...titles, ...index].map(e => ({ ...e, normalized: `${e.text} ${e.original || ''} ${translations.get(`${e.chapter}/${e.id}`) || ''}`.toLowerCase() }))
       self.postMessage({ type: 'ready' })
     } catch {
       self.postMessage({ type: 'error', error: '全文索引暂时无法打开，请关闭后重试。' })
@@ -44,7 +44,7 @@ self.onmessage = async (event: MessageEvent) => {
       }
       if (index === -1) continue
       const score = (entry.type === 'chapter' ? 120 : entry.type === 'heading' ? 75 : entry.type === 'note' || entry.type === 'index' ? 5 : 25) + (exact ? 8 : 0) + (index === 0 ? 12 : 0)
-      results.push({ chapter: entry.chapter, id: entry.id, text: entry.text, type: entry.type, page: entry.page, score })
+      results.push({ chapter: entry.chapter, id: entry.id, text: entry.text, original: entry.original, type: entry.type, page: entry.page, score })
     }
     results.sort((a, b) => b.score - a.score)
     self.postMessage({ type: 'results', id: message.id, results: results.slice(0, 50), total: results.length })

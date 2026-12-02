@@ -13,8 +13,10 @@ export default function Dialog({ children, title, onClose, className = '' }: {
   useEffect(() => {
     const el = ref.current!
     const before = document.activeElement as HTMLElement | null
+    const scrollPosition = window.scrollY
     el.showModal()
     document.body.style.overflow = 'hidden'
+    window.scrollTo({ top: scrollPosition, behavior: 'instant' })
     const cancel = (e: Event) => { e.preventDefault(); closeRef.current() }
     el.addEventListener('cancel', cancel)
     return () => {

@@ -4,18 +4,19 @@ export const base = import.meta.env.BASE_URL
 export const bookAsset = (path: string) => `${base}book/${path}`
 const chapterCache = new Map<string, Promise<Chapter>>()
 
-export function loadChapter(id: string) {
-  if (!chapterCache.has(id)) {
-    const pending = fetch(bookAsset(`${id}.json`)).then(r => {
+export function loadChapter(id: string, language: 'zh' | 'en' = 'zh') {
+  const key = `${language}/${id}`
+  if (!chapterCache.has(key)) {
+    const pending = fetch(bookAsset(`${language === 'en' ? 'en/' : ''}${id}.json`)).then(r => {
       if (!r.ok) throw new Error('章节暂时无法打开，请重试。')
       return r.json() as Promise<Chapter>
     }).catch(error => {
-      chapterCache.delete(id)
+      chapterCache.delete(key)
       throw error
     })
-    chapterCache.set(id, pending)
+    chapterCache.set(key, pending)
   }
-  return chapterCache.get(id)!
+  return chapterCache.get(key)!
 }
 
 export function readStorage<T>(key: string, fallback: T): T {
@@ -37,6 +38,7 @@ export function initialPreferences(): Preferences {
     theme: p.theme === 'light' || p.theme === 'dark' ? p.theme : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
     fontSize: [18, 20, 22].includes(p.fontSize ?? 0) ? p.fontSize! : 20,
     focus: p.focus ?? false,
+    language: p.language === 'en' ? 'en' : 'zh',
   }
 }
 
@@ -78,7 +80,13 @@ export function escapeHtml(value: string) {
 export function inlineHtml(html: string, find = '') {
   let result = html.split(/(<[^>]+>)/g).map(part => {
     if (part.startsWith('<')) return part
-    return part.replace(/\b(Chapters?)\s+(1[0-3]|[1-9])\b/g, (match, _label, number) => `<a class="cross-reference" href="#/read/chapter-${String(number).padStart(2, '0')}">${match}</a>`)
+    return part
+      .replace(/\b(Chapters?)\s+(1[0-3]|[1-9])\b/g, (match, _label, number) => `<a class="cross-reference" href="#/read/chapter-${String(number).padStart(2, '0')}">${match}</a>`)
+      .replace(/第\s*(十三|十二|十一|十|[一二三四五六七八九]|1[0-3]|[1-9])\s*章/g, (match, number: string) => {
+        const numerals = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三']
+        const value = /^\d+$/.test(number) ? Number(number) : numerals.indexOf(number)
+        return `<a class="cross-reference" href="#/read/chapter-${String(value).padStart(2, '0')}">${match}</a>`
+      })
   }).join('')
   if (find) {
     const escaped = find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

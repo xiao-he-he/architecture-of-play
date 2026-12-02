@@ -12,10 +12,11 @@ type Props = {
   onProgress: (id: string, position: ReadingPosition) => void
   onActiveHeading: (id: string) => void
   onBookmark: (block: Block) => void
+  onLanguage: (language: 'zh' | 'en') => void
   isBookmarked: boolean
 }
 
-export default function Reader({ book, route, preferences, readings, onProgress, onActiveHeading, onBookmark, isBookmarked }: Props) {
+export default function Reader({ book, route, preferences, readings, onProgress, onActiveHeading, onBookmark, onLanguage, isBookmarked }: Props) {
   const [chapter, setChapter] = useState<Chapter | null>(null)
   const [error, setError] = useState('')
   const [active, setActive] = useState('')
@@ -31,24 +32,34 @@ export default function Reader({ book, route, preferences, readings, onProgress,
   const readingsRef = useRef(readings)
   readingsRef.current = readings
   const restored = useRef(false)
+  const loadedIdentity = useRef({ chapter: '', language: preferences.language })
+  const languagePosition = useRef<{ block: string; offset: number } | null>(null)
 
   useEffect(() => {
     let canceled = false
+    if (loadedIdentity.current.chapter === route.chapter && loadedIdentity.current.language !== preferences.language) {
+      const block = currentBlock.current
+      const el = block ? document.getElementById(block.id) : null
+      languagePosition.current = block ? { block: block.id, offset: el ? Math.round(105 - el.getBoundingClientRect().top) : 0 } : null
+    } else languagePosition.current = null
+    loadedIdentity.current = { chapter: route.chapter, language: preferences.language }
     restored.current = false
     setError('')
     setChapter(null)
     setActive('')
     setProgress(0)
     setOutlineOpen(false)
+    setZoom(null)
+    setNote(null)
     window.scrollTo(0, 0)
-    loadChapter(route.chapter).then(data => {
+    loadChapter(route.chapter, preferences.language).then(data => {
       if (canceled) return
       setChapter(data)
       setSourcePage(data.meta.startPage)
       document.title = `${data.meta.title} · 建筑视角下的关卡设计`
     }).catch(e => { if (!canceled) setError(e.message) })
     return () => { canceled = true }
-  }, [route.chapter])
+  }, [route.chapter, preferences.language])
 
   useEffect(() => {
     if (!chapter) return
@@ -57,8 +68,8 @@ export default function Reader({ book, route, preferences, readings, onProgress,
     const ready = async () => {
       await document.fonts.ready
       if (canceled) return
-      const target = route.block || readingsRef.current[route.chapter]?.block
-      const position = route.block ? 0 : (readingsRef.current[route.chapter]?.offset || 0)
+      const target = languagePosition.current?.block || route.block || readingsRef.current[route.chapter]?.block
+      const position = languagePosition.current?.offset ?? (route.block ? 0 : (readingsRef.current[route.chapter]?.offset || 0))
       requestAnimationFrame(() => {
         if (canceled) return
         const element = target ? document.getElementById(target) : null
@@ -73,6 +84,7 @@ export default function Reader({ book, route, preferences, readings, onProgress,
           }
         } else window.scrollTo(0, 0)
         restored.current = true
+        languagePosition.current = null
         window.dispatchEvent(new Event('scroll'))
       })
     }
@@ -146,7 +158,7 @@ export default function Reader({ book, route, preferences, readings, onProgress,
     const trigger = (event.target as HTMLElement).closest<HTMLElement>('[data-note]')
     if (!trigger || !chapter) return
     const number = trigger.dataset.note!
-    const matching = chapter.blocks.find(b => b.type === 'note' && new RegExp(`^${number}[.)]\\s`).test(b.text))
+    const matching = chapter.blocks.find(b => b.type === 'note' && new RegExp(`^${number}[.)、．]\\s*`).test(b.text))
     setNote({ number, html: matching?.html || '请参阅本章末的注释与参考资料。' })
   }
 
@@ -154,6 +166,7 @@ export default function Reader({ book, route, preferences, readings, onProgress,
   if (!chapter) return <main className="reader-main"><div className="reader-loading"><span className="eyebrow">OPENING THE BOOK</span><p>正在打开这一章…</p><div className="loading-rule" /></div></main>
 
   const { meta, blocks } = chapter
+  const contentLanguage = chapter.language === 'en' ? 'en' : 'zh-CN'
   const headings = meta.headings.filter(h => h.level === 2)
   const idx = book.chapters.findIndex(c => c.id === meta.id)
   const previous = book.chapters[idx - 1]
@@ -166,7 +179,7 @@ export default function Reader({ book, route, preferences, readings, onProgress,
     if (block.type === 'heading') {
       const Tag = block.level === 2 ? 'h2' : block.level === 3 ? 'h3' : 'h4'
       return <div className={`section-heading level-${block.level}`} {...common} data-heading={true} key={block.id}>
-        {block.zh && <span className="section-translation">{block.zh}</span>}
+        {contentLanguage === 'en' && <span className="section-translation">{meta.headings.find(h => h.id === block.id)?.zh || block.zh}</span>}
         <Tag><a href={readLink(meta.id, block.id)}>{block.text}</a></Tag>
       </div>
     }
@@ -193,7 +206,27 @@ export default function Reader({ book, route, preferences, readings, onProgress,
   const body: React.ReactNode[] = []
   for (let bi = 0; bi < blocks.length; bi++) {
     const block = blocks[bi]
-    if (block.type === 'heading' && /^endnotes$/i.test(block.text)) {
+    if (block.type === 'p') {
+      const segments = [block]
+      const illustrations: Block[] = []
+      let last = bi
+      while (last + 1 < blocks.length) {
+        let after = last + 1
+        while (after < blocks.length && blocks[after].type === 'figure') after++
+        if (after === last + 1 || after >= blocks.length || blocks[after].continuationOf !== blocks[last].id) break
+        illustrations.push(...blocks.slice(last + 1, after))
+        segments.push(blocks[after])
+        last = after
+      }
+      if (segments.length > 1) {
+        body.push(<p key={block.id} id={block.id} data-block data-page={block.page} className={block.id === firstPara ? 'opening-paragraph' : ''}>
+          <span dangerouslySetInnerHTML={{ __html: inlineHtml(block.html || escapeHtml(block.text), route.find) }} />
+          {segments.slice(1).map(segment => <span key={segment.id} id={segment.id} data-block data-page={segment.page} className="paragraph-continuation" dangerouslySetInnerHTML={{ __html: `${contentLanguage === 'en' ? ' ' : ''}${inlineHtml(segment.html || escapeHtml(segment.text), route.find)}` }} />)}
+        </p>)
+        body.push(...illustrations.map(renderBlock))
+        bi = last
+      } else body.push(renderBlock(block))
+    } else if (block.type === 'heading' && /^endnotes$/i.test(block.originalText || block.text)) {
       const notes: Block[] = []
       while (bi + 1 < blocks.length && blocks[bi + 1].type !== 'heading') notes.push(blocks[++bi])
       body.push(<details className="endnotes-section" key={block.id} id={block.id} data-heading data-block data-page={block.page}>
@@ -217,12 +250,12 @@ export default function Reader({ book, route, preferences, readings, onProgress,
           <h1>{meta.title}</h1>
           <p className="english-title" lang="en">{meta.english}</p>
           <div className="chapter-synopsis"><span>阅读导引</span><p>{meta.description}</p></div>
-          <div className="chapter-byline"><span>CHRISTOPHER W. TOTTEN <i /> 英文原文</span><button className={`bookmark-button ${isBookmarked ? 'saved' : ''}`} onClick={() => onBookmark(currentBlock.current || blocks[0])}>{isBookmarked ? <Check size={14} /> : <Bookmark size={14} />}<span>{isBookmarked ? '已存书签' : '保存书签'}</span></button></div>
+          <div className="chapter-byline"><span>CHRISTOPHER W. TOTTEN</span><div className="reading-language" role="group" aria-label="正文语言"><button aria-pressed={preferences.language === 'zh'} onClick={() => onLanguage('zh')}>中文译文</button><span aria-hidden="true">/</span><button aria-pressed={preferences.language === 'en'} onClick={() => onLanguage('en')} lang="en">English</button></div><button className={`bookmark-button ${isBookmarked ? 'saved' : ''}`} onClick={() => onBookmark(currentBlock.current || blocks[0])}>{isBookmarked ? <Check size={14} /> : <Bookmark size={14} />}<span>{isBookmarked ? '已存书签' : '保存书签'}</span></button></div>
         </header>
         <div className="mobile-reading-tools"><button onClick={() => setOutlineOpen(!outlineOpen)} aria-expanded={outlineOpen}><List size={14} /> 本章内容 <ChevronRight size={12} className={outlineOpen ? 'rotate' : ''} /></button><span>p. {printedPage(sourcePage)} <i /> {Math.round(progress * 100)}%</span></div>
         {outlineOpen && <nav className="mobile-outline" aria-label="本章页内目录">{headings.map(h => <a href={readLink(meta.id, h.id)} key={h.id} onClick={() => setOutlineOpen(false)}>{h.zh || h.text}<ArrowDown size={12} /></a>)}</nav>}
         {route.find && <div className="find-banner"><span>{blocks.some(b => b.text.toLowerCase().includes(route.find.toLowerCase())) ? '已标记' : '已定位'}「{route.find}」</span><a href={readLink(meta.id, route.block)} aria-label="取消搜索标记"><X size={14} /></a></div>}
-        <article className={`book-prose ${meta.id === 'index' ? 'index-prose' : ''}`} lang="en" style={{ '--reading-size': `${preferences.fontSize}px` } as React.CSSProperties} ref={articleRef} onClick={showNote}>{body}</article>
+        <article className={`book-prose ${meta.id === 'index' ? 'index-prose' : ''}`} lang={contentLanguage} style={{ '--reading-size': `${preferences.fontSize}px` } as React.CSSProperties} ref={articleRef} onClick={showNote}>{body}</article>
         <div className="chapter-colophon"><span>本章结束 <span className="colophon-mark">◈</span></span><a href={`${bookAsset('original.pdf')}#page=${meta.startPage}`} target="_blank" rel="noreferrer">对照原书 p. {printedPage(meta.startPage)}–{printedPage(meta.endPage)} <ArrowUpRight size={12} /></a></div>
         <nav className="chapter-pagination" aria-label="相邻章节">
           {previous ? <a href={readLink(previous.id)} className="previous-chapter"><span><ArrowLeft size={14} /> 上一章</span><strong>{previous.title}</strong></a> : <span />}
@@ -240,6 +273,6 @@ export default function Reader({ book, route, preferences, readings, onProgress,
       </aside>
     </div>
     {zoom && <Dialog title={zoom.label || `原书第 ${printedPage(zoom.page)} 页插图`} onClose={() => setZoom(null)} className="image-dialog"><div className="zoom-image-wrap"><img src={bookAsset(zoom.src!)} alt={zoom.text || '原书插图'} /></div>{zoom.text && <p className="zoom-caption">{zoom.text}</p>}<a className="text-link image-source-link" href={`${bookAsset('original.pdf')}#page=${zoom.page}`} target="_blank" rel="noreferrer">查看原书页面 <ArrowUpRight size={13} /></a></Dialog>}
-    {note && <Dialog title={`注释 ${note.number}`} onClose={() => setNote(null)} className="note-dialog"><div className="note-content" lang="en" dangerouslySetInnerHTML={{ __html: note.html }} /><a className="text-link" href={readLink(meta.id, meta.headings.find(h => /^endnotes$/i.test(h.text))?.id)} onClick={() => setNote(null)}>查看本章全部注释 <ArrowRight size={14} /></a></Dialog>}
+    {note && <Dialog title={`注释 ${note.number}`} onClose={() => setNote(null)} className="note-dialog"><div className="note-content" lang={preferences.language === 'zh' ? 'zh-CN' : 'en'} dangerouslySetInnerHTML={{ __html: note.html }} /><a className="text-link" href={readLink(meta.id, meta.headings.find(h => /^endnotes$/i.test(h.text))?.id)} onClick={() => setNote(null)}>查看本章全部注释 <ArrowRight size={14} /></a></Dialog>}
   </main>
 }

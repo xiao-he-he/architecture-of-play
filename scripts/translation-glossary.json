@@ -1,0 +1,49 @@
+{
+  "terms": {
+    "level design": "关卡设计",
+    "level designer": "关卡设计师",
+    "gamespace": "游戏空间",
+    "gameplay": "玩法",
+    "game mechanics": "游戏机制",
+    "game feel": "游戏手感",
+    "agency": "能动性",
+    "affordance": "可供性",
+    "environmental storytelling": "环境叙事",
+    "figure–ground": "图底关系",
+    "grayboxing": "灰盒搭建",
+    "parti": "构思图式",
+    "wayfinding": "寻路导向",
+    "sight line": "视线",
+    "prospect and refuge": "瞭望与庇护",
+    "genius loci": "场所精神",
+    "playtesting": "试玩测试",
+    "labyrinth": "单径迷宫",
+    "maze": "多径迷宫",
+    "molecule level spaces": "分子式关卡空间"
+  },
+  "headings": {
+    "An Experiential History of Architecture": "建筑的体验史",
+    "Architecture as Representation in Ancient Mesopotamia": "古代美索不达米亚：作为表征的建筑",
+    "Architecture as Statement in Ancient Egypt": "古埃及：以建筑表达宣言",
+    "Virtual Landscapes: the Modern Era: 2000–2010": "虚拟景观：现代时期（2000–2010）",
+    "Architectural Spatial Arrangements": "建筑空间的组织",
+    "Figure–Ground": "图底关系",
+    "Form–Void": "实体与空隙",
+    "Labyrinth": "单径迷宫",
+    "Maze": "多径迷宫",
+    "Rhizome": "根茎结构",
+    "Molecule Level Spaces": "分子式关卡空间",
+    "The Basics of Molecule Design": "分子式设计基础",
+    "Spatial Types as Molecule Nodes and Edges": "空间类型作为分子结构的节点与边",
+    "Summary": "本章小结",
+    "Exercises": "练习",
+    "Endnotes": "注释与参考资料"
+  },
+  "replacements": {
+    "多线迷宫": "多径迷宫",
+    "多路径迷宫": "多径迷宫",
+    "单线迷宫": "单径迷宫",
+    "单路径迷宫": "单径迷宫",
+    "分子层级的空间": "分子式关卡空间"
+  }
+}

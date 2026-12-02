@@ -4,7 +4,7 @@ import type { Book, SearchResult } from '../types'
 import { bookAsset, printedPage, readLink } from '../lib'
 import Dialog from './Dialog'
 
-const examples = ['视线', 'figure–ground', 'grayboxing', '叙事', '空间']
+const examples = ['视线', '图底关系', '灰盒', '叙事', '空间']
 
 function Snippet({ text, query }: { text: string; query: string }) {
   const match = text.toLowerCase().indexOf(query.trim().toLowerCase())
@@ -68,12 +68,13 @@ export default function SearchDialog({ book, onClose }: { book: Book; onClose: (
       if (event.key === 'ArrowUp' && results.length) { event.preventDefault(); setSelected(i => Math.max(0, i - 1)) }
       if (event.key === 'Enter' && results.length) { event.preventDefault(); select(results[selected >= 0 ? selected : 0]) }
     }} />{query && <button className="icon-button" aria-label="清除搜索" onClick={() => { setQuery(''); input.current?.focus() }}><X size={17} /></button>}</div>
-    {!query && <div className="search-empty"><span className="eyebrow">FIND A PASSAGE</span><p>从一个概念，找到书中的一段话。</p><div className="search-suggestions">{examples.map(term => <button key={term} onClick={() => setQuery(term)}>{term}<ArrowRight size={11} /></button>)}</div><small>支持中文章节名、英文正文，以及常见中文术语。<br />索引仅在本地浏览器检索。</small></div>}
+    {!query && <div className="search-empty"><span className="eyebrow">FIND A PASSAGE</span><p>从一个概念，找到书中的一段话。</p><div className="search-suggestions">{examples.map(term => <button key={term} onClick={() => setQuery(term)}>{term}<ArrowRight size={11} /></button>)}</div><small>搜索中文全文，也可以输入英文原文中的术语。<br />索引仅在本地浏览器检索。</small></div>}
     {query && <><div className="search-status" role="status" aria-live="polite">{error || (!ready ? '正在打开全文索引…' : busy ? '正在查找…' : total ? `找到 ${total} 处匹配${total > 50 ? ' · 显示前 50 条' : ''}` : '没有找到匹配的段落。')}<span>{query}</span></div><div className="search-results" id="search-results" role="listbox" aria-label="搜索结果">
       {results.map((result, i) => {
         const chapter = book.chapters.find(c => c.id === result.chapter)!
         return <a href={readLink(result.chapter, result.id, result.type === 'chapter' ? '' : query)} role="option" aria-selected={i === selected} className={`search-result ${i === selected ? 'selected' : ''}`} id={`search-result-${i}`} key={`${result.chapter}/${result.id}`} onClick={onClose} onMouseEnter={() => setSelected(i)}>
-          <div className="search-result-meta"><span>{result.type === 'chapter' ? '章节' : result.type === 'heading' ? '小节' : '正文'}<i />{chapter.title}</span><span>p. {printedPage(result.page)}<ArrowRight size={12} /></span></div><p lang={result.type === 'chapter' ? 'zh' : 'en'}><Snippet text={result.text} query={query} /></p>
+          <div className="search-result-meta"><span>{result.type === 'chapter' ? '章节' : result.type === 'heading' ? '小节' : '正文'}<i />{chapter.title}</span><span>p. {printedPage(result.page)}<ArrowRight size={12} /></span></div><p lang={result.type === 'chapter' ? 'zh' : 'zh-CN'}><Snippet text={result.text} query={query} /></p>
+          {result.original && !result.text.toLowerCase().includes(query.trim().toLowerCase()) && <small className="search-original" lang="en"><span>原文匹配</span><Snippet text={result.original} query={query} /></small>}
         </a>
       })}
     </div>{ready && !busy && !error && !results.length && <p className="no-search-results">可以换一个词，或试试英文术语，如 “sight lines”。</p>}</>}

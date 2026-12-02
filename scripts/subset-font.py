@@ -1,4 +1,4 @@
-"""Build a small, local Chinese variable font for the actual interface text.
+"""Build a local Chinese variable font covering the interface and entire book.
 
 The source is Google's SIL OFL Noto Serif SC variable font:
 https://github.com/google/fonts/tree/main/ofl/notoserifsc
@@ -13,7 +13,7 @@ from fontTools.ttLib import TTFont
 
 root = Path(__file__).resolve().parent.parent
 text = "".join(p.read_text(encoding="utf-8") for p in (root / "src").rglob("*") if p.suffix in (".tsx", ".ts", ".css"))
-text += json.dumps(json.loads((root / "public/book/manifest.json").read_text(encoding="utf-8")), ensure_ascii=False)
+text += "".join(p.read_text(encoding="utf-8") for p in (root / "public/book").glob("*.json"))
 text += "".join(chr(i) for i in range(32, 127))
 text += "，。；：？！「」『』（）《》〈〉、·—–…"
 font = TTFont(root / "tmp/fonts/noto-serif-sc.ttf")

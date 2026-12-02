@@ -31,6 +31,7 @@ export interface Book {
   pages: number
   chapters: ChapterMeta[]
   stats: { words: number; figures: number; blocks: number }
+  translation?: { language: string; method: string; date: string; characters: number; blocks: number; sourceLanguage: string }
 }
 
 export interface Block {
@@ -41,6 +42,8 @@ export interface Block {
   page: number
   level?: number
   zh?: string
+  originalText?: string
+  continuationOf?: string
   src?: string
   label?: string
   width?: number
@@ -52,6 +55,7 @@ export interface Block {
 export interface Chapter {
   meta: ChapterMeta
   blocks: Block[]
+  language?: 'zh-CN' | 'en'
 }
 
 export interface ReadingPosition {
@@ -75,6 +79,7 @@ export interface Preferences {
   theme: 'light' | 'dark'
   fontSize: number
   focus: boolean
+  language: 'zh' | 'en'
 }
 
 export interface SearchEntry {
@@ -83,6 +88,7 @@ export interface SearchEntry {
   text: string
   type: string
   page: number
+  original?: string
 }
 
 export interface SearchResult extends SearchEntry {

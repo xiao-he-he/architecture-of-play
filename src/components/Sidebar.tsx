@@ -74,7 +74,7 @@ export default function Sidebar({ book, current, active, mobileOpen, onClose, re
       <div className="sidebar-bottom">
         <div><span>全书阅读进度</span><span className="tabular">{Math.round(progress * 100)}<small>%</small></span></div>
         <div className="book-progress"><span style={{ width: `${progress * 100}%` }} /></div>
-        <p>13 章 · {Math.round(book.stats.words / 10000)} 万词 · 在此慢慢读</p>
+        <p>13 章 · {book.translation ? `${Math.round(book.translation.characters / 10000)} 万字中文` : `${Math.round(book.stats.words / 10000)} 万词`} · 在此慢慢读</p>
       </div>
     </aside>
   </>

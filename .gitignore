@@ -8,5 +8,7 @@ playwright-report/
 !.env.example
 *.log
 *.tsbuildinfo
+__pycache__/
+*.py[cod]
 *.pdf
 !public/book/original.pdf
