@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f8f7f3" />
+    <meta name="description" content="《建筑视角下的关卡设计》数字阅读版。阅读 Christopher W. Totten 原著，循着建筑、空间与游戏体验之间的联系，理解关卡设计。" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>建筑视角下的关卡设计 · 数字阅读版</title>
+    <script>
+      try {
+        const p = JSON.parse(localStorage.getItem('aop-preferences') || '{}');
+        document.documentElement.dataset.theme = p.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
