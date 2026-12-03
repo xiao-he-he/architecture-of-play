@@ -3,6 +3,8 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Bookmark, Chec
 import type { Block, Book, Chapter, Preferences, ReadingPosition, Route } from '../types'
 import { bookAsset, chapterLabel, escapeHtml, inlineHtml, loadChapter, printedPage, readLink } from '../lib'
 import Dialog from './Dialog'
+import ReaderNotes from './ReaderNotes'
+import type { NotesRequest, ReadingNote } from '../notes'
 
 type Props = {
   book: Book
@@ -14,9 +16,12 @@ type Props = {
   onBookmark: (block: Block) => void
   onLanguage: (language: 'zh' | 'en') => void
   isBookmarked: boolean
+  readingNotes: ReadingNote[]
+  sharedNotesRevision: number
+  onOpenNotes: (request: NotesRequest) => void
 }
 
-export default function Reader({ book, route, preferences, readings, onProgress, onActiveHeading, onBookmark, onLanguage, isBookmarked }: Props) {
+export default function Reader({ book, route, preferences, readings, onProgress, onActiveHeading, onBookmark, onLanguage, isBookmarked, readingNotes, sharedNotesRevision, onOpenNotes }: Props) {
   const [chapter, setChapter] = useState<Chapter | null>(null)
   const [error, setError] = useState('')
   const [active, setActive] = useState('')
@@ -51,6 +56,7 @@ export default function Reader({ book, route, preferences, readings, onProgress,
     setOutlineOpen(false)
     setZoom(null)
     setNote(null)
+    currentBlock.current = null
     window.scrollTo(0, 0)
     loadChapter(route.chapter, preferences.language).then(data => {
       if (canceled) return
@@ -256,6 +262,7 @@ export default function Reader({ book, route, preferences, readings, onProgress,
         {outlineOpen && <nav className="mobile-outline" aria-label="本章页内目录">{headings.map(h => <a href={readLink(meta.id, h.id)} key={h.id} onClick={() => setOutlineOpen(false)}>{h.zh || h.text}<ArrowDown size={12} /></a>)}</nav>}
         {route.find && <div className="find-banner"><span>{blocks.some(b => b.text.toLowerCase().includes(route.find.toLowerCase())) ? '已标记' : '已定位'}「{route.find}」</span><a href={readLink(meta.id, route.block)} aria-label="取消搜索标记"><X size={14} /></a></div>}
         <article className={`book-prose ${meta.id === 'index' ? 'index-prose' : ''}`} lang={contentLanguage} style={{ '--reading-size': `${preferences.fontSize}px` } as React.CSSProperties} ref={articleRef} onClick={showNote}>{body}</article>
+        <ReaderNotes key={`${meta.id}-${preferences.language}`} chapter={chapter} articleRef={articleRef} currentBlock={currentBlock} language={preferences.language} notes={readingNotes} sharedRevision={sharedNotesRevision} onOpen={onOpenNotes} />
         <div className="chapter-colophon"><span>本章结束 <span className="colophon-mark">◈</span></span><a href={`${bookAsset('original.pdf')}#page=${meta.startPage}`} target="_blank" rel="noreferrer">对照原书 p. {printedPage(meta.startPage)}–{printedPage(meta.endPage)} <ArrowUpRight size={12} /></a></div>
         <nav className="chapter-pagination" aria-label="相邻章节">
           {previous ? <a href={readLink(previous.id)} className="previous-chapter"><span><ArrowLeft size={14} /> 上一章</span><strong>{previous.title}</strong></a> : <span />}

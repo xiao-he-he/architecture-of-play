@@ -24,9 +24,12 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm run notes:check
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run build
+        env:
+          VITE_NOTES_API_URL: ${{ vars.NOTES_API_URL }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

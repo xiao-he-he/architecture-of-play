@@ -10,5 +10,9 @@ playwright-report/
 *.tsbuildinfo
 __pycache__/
 *.py[cod]
+.wrangler/
+.dev.vars
+.dev.vars.*
+worker/worker-configuration.d.ts
 *.pdf
 !public/book/original.pdf

@@ -1,7 +1,8 @@
 param(
-    [ValidateSet('prepare', 'pages', 'status')]
+    [ValidateSet('prepare', 'pages', 'status', 'notes')]
     [string]$Action = 'status',
-    [string]$Repository = 'architecture-of-play'
+    [string]$Repository = 'architecture-of-play',
+    [string]$NotesApi = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -68,4 +69,20 @@ if ($Action -eq 'status') {
         $taskPages = Invoke-RestMethod -Uri "$taskEndpoint/pages" -Headers $taskHeaders
         $taskPages | Select-Object html_url, status, build_type
     } catch { Write-Output 'Pages is not configured yet.' }
+}
+
+if ($Action -eq 'notes') {
+    if ($NotesApi -notmatch '^https://[a-z0-9.-]+\.workers\.dev/?$') { throw 'A valid public Workers API address is required.' }
+    $taskVariable = @{ name = 'NOTES_API_URL'; value = $NotesApi.TrimEnd('/') } | ConvertTo-Json
+    $taskExists = $false
+    try {
+        Invoke-RestMethod -Uri "$taskEndpoint/actions/variables/NOTES_API_URL" -Headers $taskHeaders | Out-Null
+        $taskExists = $true
+    } catch { if ([int]$_.Exception.Response.StatusCode -ne 404) { throw } }
+    if ($taskExists) {
+        Invoke-RestMethod -Method Patch -Uri "$taskEndpoint/actions/variables/NOTES_API_URL" -Headers $taskHeaders -Body $taskVariable -ContentType 'application/json' | Out-Null
+    } else {
+        Invoke-RestMethod -Method Post -Uri "$taskEndpoint/actions/variables" -Headers $taskHeaders -Body $taskVariable -ContentType 'application/json' | Out-Null
+    }
+    Write-Output "Configured NOTES_API_URL for $taskOwner/$Repository."
 }

@@ -18,10 +18,16 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     launchOptions: existsSync(installedBrowser) ? { executablePath: installedBrowser } : {},
   },
-  webServer: {
+  webServer: [{
     command: 'npm run dev -- --port 5173',
     url: 'http://127.0.0.1:5173',
+    env: { VITE_NOTES_API_URL: 'http://127.0.0.1:8787' },
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
-  },
+  }, {
+    command: 'npm run notes:test-server',
+    url: 'http://127.0.0.1:8787/v1/health',
+    reuseExistingServer: !process.env.CI,
+    timeout: 90_000,
+  }],
 })
