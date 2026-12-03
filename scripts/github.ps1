@@ -6,6 +6,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$taskProxy = $env:HTTPS_PROXY
+if (-not $taskProxy) { $taskProxy = git config --get http.proxy }
+if ($taskProxy) {
+    $PSDefaultParameterValues = $PSDefaultParameterValues.Clone()
+    $PSDefaultParameterValues['Invoke-RestMethod:Proxy'] = $taskProxy
+}
 $env:GIT_TERMINAL_PROMPT = '0'
 $env:GCM_INTERACTIVE = 'never'
 $taskCredentialLines = "protocol=https`nhost=github.com`n`n" | git credential fill 2>$null

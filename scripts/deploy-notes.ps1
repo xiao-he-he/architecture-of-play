@@ -1,11 +1,19 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+$taskProxy = $env:HTTPS_PROXY
+if (-not $taskProxy) { $taskProxy = git config --get http.proxy }
+if ($taskProxy) {
+    $env:HTTPS_PROXY = $taskProxy
+    $env:HTTP_PROXY = $taskProxy
+    $PSDefaultParameterValues = $PSDefaultParameterValues.Clone()
+    $PSDefaultParameterValues['Invoke-RestMethod:Proxy'] = $taskProxy
+}
 $taskRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Push-Location -LiteralPath $taskRoot
 try {
     & npx.cmd wrangler whoami
-    if ($LASTEXITCODE -ne 0) { throw 'Cloudflare login is required. Run: npx wrangler login' }
+    if ($LASTEXITCODE -ne 0) { throw 'Cloudflare login is required. Run: npx wrangler login --scopes account:read user:read workers:write workers_scripts:write d1:write' }
     & npm.cmd run notes:anchors
     if ($LASTEXITCODE -ne 0) { throw 'Could not build book anchors.' }
     $taskName = 'architecture-of-play-notes'
@@ -22,7 +30,8 @@ try {
     $taskConfigPath = Join-Path $taskRoot 'worker/wrangler.jsonc'
     $taskConfig = Get-Content -Raw -LiteralPath $taskConfigPath | ConvertFrom-Json
     $taskConfig.d1_databases[0].database_id = $taskDatabase.uuid
-    [IO.File]::WriteAllText($taskConfigPath, ($taskConfig | ConvertTo-Json -Depth 10) + "`n", [Text.UTF8Encoding]::new($false))
+    $taskConfigJson = ($taskConfig | ConvertTo-Json -Depth 10).Replace("`r`n", "`n") + "`n"
+    [IO.File]::WriteAllText($taskConfigPath, $taskConfigJson, [Text.UTF8Encoding]::new($false))
     & npx.cmd wrangler d1 migrations apply $taskName --config worker/wrangler.jsonc --remote
     if ($LASTEXITCODE -ne 0) { throw 'Database migration failed.' }
     & npm.cmd run notes:check

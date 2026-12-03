@@ -2,7 +2,7 @@ import { chromium } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/'
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || 'C:/Users/32797/AppData/Local/ms-playwright/chromium-1243/chrome-win64/chrome.exe', headless: true })
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || 'C:/Users/32797/AppData/Local/ms-playwright/chromium-1243/chrome-win64/chrome.exe', headless: true, ...(process.env.REVIEW_PROXY ? { proxy: { server: process.env.REVIEW_PROXY } } : {}) })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, colorScheme: 'light' })
 const errors = []
 const broken = []

@@ -101,7 +101,7 @@ python scripts/subset-font.py
 首次连接线上共享服务（需要已有 Cloudflare 登录）：
 
 ```powershell
-npx wrangler login
+npx wrangler login --scopes account:read user:read workers:write workers_scripts:write d1:write
 ./scripts/deploy-notes.ps1
 ```
 
